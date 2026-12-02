@@ -393,7 +393,7 @@ class OnlineGameRepository(
         // Pre-connection internet check
         if (!NetworkMonitor.isNetworkAvailable.value) {
             log.w { "No internet connection — aborting connect" }
-            _errors.emit("No internet connection")
+            _errors.emit(OnlineErrors.NO_INTERNET)
             _connectionState.value = ConnectionState.DISCONNECTED
             return
         }
@@ -448,7 +448,7 @@ class OnlineGameRepository(
                 // raw socket errors then is just noise. Terminal give-up is still reported
                 // via "Failed to reconnect after N attempts" in scheduleReconnect().
                 if (myPlayerId.isEmpty() || roomCode.isEmpty()) {
-                    _errors.emit("Connection error: ${e.message}")
+                    _errors.emit(if (NetworkMonitor.isNetworkAvailable.value) OnlineErrors.UNREACHABLE else OnlineErrors.NO_INTERNET)
                 }
             } finally {
                 // Only the CURRENT connection owns this bookkeeping. disconnect() cancels the old
@@ -505,7 +505,7 @@ class OnlineGameRepository(
             if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
                 _connectionState.value = ConnectionState.DISCONNECTED
                 log.e { "Failed to reconnect after $MAX_RECONNECT_ATTEMPTS attempts" }
-                _errors.emit("Failed to reconnect after $MAX_RECONNECT_ATTEMPTS attempts")
+                _errors.emit(OnlineErrors.RECONNECT_FAILED)
                 reconnectAttempts = 0
                 return@launch
             }
@@ -532,7 +532,7 @@ class OnlineGameRepository(
 
     private suspend fun sendMessage(message: ClientMessage) {
         val session = webSocketSession ?: run {
-            _errors.emit("Not connected")
+            _errors.emit(OnlineErrors.NOT_CONNECTED)
             return
         }
         try {
@@ -542,7 +542,8 @@ class OnlineGameRepository(
             throw e
         } catch (e: Throwable) { // Throwable, not Exception — see warmUp
             rethrowIfPlatformFatal(e)
-            _errors.emit("Send failed: ${e.message}")
+            log.w(e) { "Send failed" }
+            _errors.emit(OnlineErrors.UNKNOWN)
         }
     }
 
@@ -707,11 +708,15 @@ class OnlineGameRepository(
             }
             is ServerMessage.Error -> {
                 log.w { "Server error: ${message.message}" }
-                if (!handleSessionError(message.message)) _errors.emit(message.message)
+                if (!handleSessionError(message.message)) {
+                    // A decode failure is server-side dev text, not something a player can act on.
+                    val technical = message.message.startsWith("Invalid message format")
+                    _errors.emit(if (technical) OnlineErrors.UNKNOWN else message.message)
+                }
             }
             is ServerMessage.RoomClosed -> {
                 log.i { "Room $roomCode closed" }
-                _errors.emit("Room was closed")
+                _errors.emit(OnlineErrors.ROOM_CLOSED)
                 disconnect()
             }
             is ServerMessage.HostTransferred -> {
