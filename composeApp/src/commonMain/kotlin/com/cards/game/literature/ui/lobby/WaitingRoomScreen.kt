@@ -1,5 +1,6 @@
 package com.cards.game.literature.ui.lobby
 
+import com.cards.game.literature.preferences.TutorialPrefs
 import com.cards.game.literature.ui.common.BackHandler
 import com.cards.game.literature.ui.common.enumSaver
 import com.cards.game.literature.ui.common.formatArgs
@@ -40,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -87,7 +89,13 @@ fun WaitingRoomScreen(
     // Primer targets a player who's never finished a game (e.g. a deep-link novice landing
     // cold). gamesPlayed also covers online-first players, who never mark the offline tutorial.
     val isNovice = remember { StatsStore.stats.value.gamesPlayed == 0 }
-    val showPrimer = isNovice && !primerDismissed
+    // One-time card for a table with a clock: shown once, dismissible, never again.
+    val quickPlayPrimerSeenBefore = rememberSaveable { TutorialPrefs.isQuickPlayPrimerShown() }
+    var quickPlayPrimerDismissed by rememberSaveable { mutableStateOf(false) }
+    val showQuickPlayPrimer = uiState.autoStartAtMs != null && !quickPlayPrimerSeenBefore && !quickPlayPrimerDismissed
+    LaunchedEffect(showQuickPlayPrimer) { if (showQuickPlayPrimer) TutorialPrefs.markQuickPlayPrimerShown() }
+    // One card at a time: the rules primer waits while the Quick Play card is up.
+    val showPrimer = isNovice && !primerDismissed && !showQuickPlayPrimer
 
     BackHandler {
         showLeaveDialog = true
@@ -213,6 +221,9 @@ fun WaitingRoomScreen(
         val windowInfo = currentWindowAdaptiveInfo()
         val isCompact = windowInfo.isCompactHeight
         val sideBySide = windowInfo.useSideBySide
+        // The server's clock deals with bots whatever the host ticked.
+        val countingDown = uiState.autoStartAtMs != null
+        val startWithBots = fillWithBots || countingDown
 
         if (sideBySide) {
             // Landscape / tablet / unfolded foldable: two panes. The players list gets its own
@@ -244,6 +255,10 @@ fun WaitingRoomScreen(
                         Spacer(modifier = Modifier.height(12.dp))
                         InviteButton(uiState.roomCode)
                         Spacer(modifier = Modifier.height(if (isCompact) 12.dp else 20.dp))
+                        if (showQuickPlayPrimer) {
+                            QuickPlayPrimer(onDismiss = { quickPlayPrimerDismissed = true })
+                            Spacer(modifier = Modifier.height(if (isCompact) 12.dp else 20.dp))
+                        }
                         if (showPrimer) {
                             WaitingRoomPrimer(
                                 onHowToPlay = { showHowToPlay = true },
@@ -251,26 +266,27 @@ fun WaitingRoomScreen(
                             )
                             Spacer(modifier = Modifier.height(if (isCompact) 12.dp else 20.dp))
                         }
-                        if (uiState.isHost) {
-                            HostSetupControls(
-                                players = uiState.players,
-                                fillWithBots = fillWithBots,
-                                onFillWithBots = { fillWithBots = it },
-                                selectedDifficulty = selectedDifficulty,
-                                onDifficulty = { selectedDifficulty = it }
-                            )
-                        } else {
-                            WaitingForHostText(countingDown = uiState.autoStartAtMs != null)
+                        if (!uiState.isHost) {
+                            WaitingForHostText(countingDown = countingDown)
                         }
                     }
                     if (uiState.isHost) {
                         Spacer(modifier = Modifier.height(12.dp))
+                        HostSetupControls(
+                            players = uiState.players,
+                            fillWithBots = fillWithBots,
+                            onFillWithBots = { fillWithBots = it },
+                            selectedDifficulty = selectedDifficulty,
+                            onDifficulty = { selectedDifficulty = it },
+                            countingDown = countingDown
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
                         StartGameButton(
                             players = uiState.players,
                             targetPlayerCount = uiState.targetPlayerCount,
-                            fillWithBots = fillWithBots,
+                            fillWithBots = startWithBots,
                             isStarting = uiState.isStarting,
-                            onStartGame = { viewModel.startGame(fillWithBots, selectedDifficulty) }
+                            onStartGame = { viewModel.startGame(startWithBots, selectedDifficulty) }
                         )
                     }
                     Spacer(modifier = Modifier.height(12.dp))
@@ -331,12 +347,20 @@ fun WaitingRoomScreen(
                     myPlayerId = uiState.myPlayerId,
                     onSwitchTeam = viewModel::switchTeam,
                     modifier = Modifier.weight(1f),
-                    header = if (showPrimer) {
+                    header = if (showPrimer || showQuickPlayPrimer) {
                         {
-                            WaitingRoomPrimer(
-                                onHowToPlay = { showHowToPlay = true },
-                                onDismiss = { primerDismissed = true }
-                            )
+                            Column {
+                                if (showQuickPlayPrimer) {
+                                    QuickPlayPrimer(onDismiss = { quickPlayPrimerDismissed = true })
+                                    if (showPrimer) Spacer(modifier = Modifier.height(8.dp))
+                                }
+                                if (showPrimer) {
+                                    WaitingRoomPrimer(
+                                        onHowToPlay = { showHowToPlay = true },
+                                        onDismiss = { primerDismissed = true }
+                                    )
+                                }
+                            }
                         }
                     } else null
                 )
@@ -349,18 +373,19 @@ fun WaitingRoomScreen(
                         fillWithBots = fillWithBots,
                         onFillWithBots = { fillWithBots = it },
                         selectedDifficulty = selectedDifficulty,
-                        onDifficulty = { selectedDifficulty = it }
+                        onDifficulty = { selectedDifficulty = it },
+                        countingDown = countingDown
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     StartGameButton(
                         players = uiState.players,
                         targetPlayerCount = uiState.targetPlayerCount,
-                        fillWithBots = fillWithBots,
+                        fillWithBots = startWithBots,
                         isStarting = uiState.isStarting,
-                        onStartGame = { viewModel.startGame(fillWithBots, selectedDifficulty) }
+                        onStartGame = { viewModel.startGame(startWithBots, selectedDifficulty) }
                     )
                 } else {
-                    WaitingForHostText(countingDown = uiState.autoStartAtMs != null)
+                    WaitingForHostText(countingDown = countingDown)
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -847,74 +872,86 @@ private fun HostSetupControls(
     onFillWithBots: (Boolean) -> Unit,
     selectedDifficulty: BotDifficulty,
     onDifficulty: (BotDifficulty) -> Unit,
+    countingDown: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val team1Count = players.count { it.teamId == "team_1" }
     val team2Count = players.count { it.teamId == "team_2" }
-    val teamsUneven = !fillWithBots && team1Count != team2Count
+    val teamsUneven = !fillWithBots && !countingDown && team1Count != team2Count
 
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(0.8f)
-        ) {
-            RoundedCheckbox(checked = fillWithBots, onCheckedChange = onFillWithBots)
+        if (countingDown) {
             Text(
-                text = stringResource(Res.string.waiting_room_fill_bots),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface
+                text = stringResource(Res.string.waiting_room_bots_on_clock),
+                style = MaterialTheme.typography.bodyMedium,
+                fontStyle = FontStyle.Italic,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(0.8f)
             )
-        }
-
-        // Bot difficulty selector — shown when filling with bots. No caption row: the
-        // Easy/Medium/Hard chips directly under the bots checkbox are self-describing,
-        // and in portrait every fixed row here is paid for by the players list. (The
-        // Game Setup sheet keeps its caption — it has the room.)
-        if (fillWithBots) {
-            Spacer(modifier = Modifier.height(6.dp))
+        } else {
             Row(
-                modifier = Modifier.fillMaxWidth(0.8f),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(0.8f)
             ) {
-                val difficultyLabels = mapOf(
-                    BotDifficulty.EASY to stringResource(Res.string.difficulty_easy),
-                    BotDifficulty.MEDIUM to stringResource(Res.string.difficulty_medium),
-                    BotDifficulty.HARD to stringResource(Res.string.difficulty_hard)
+                RoundedCheckbox(checked = fillWithBots, onCheckedChange = onFillWithBots)
+                Text(
+                    text = stringResource(Res.string.waiting_room_fill_bots),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-                BotDifficulty.entries.forEach { difficulty ->
-                    val isSelected = selectedDifficulty == difficulty
-                    val label = difficultyLabels[difficulty] ?: difficulty.label
-                    val primary = MaterialTheme.colorScheme.primary
+            }
 
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(
-                                if (isSelected) primary.copy(alpha = 0.12f)
-                                else MaterialTheme.colorScheme.surfaceVariant
+            // Bot difficulty selector — shown when filling with bots. No caption row: the
+            // Easy/Medium/Hard chips directly under the bots checkbox are self-describing,
+            // and in portrait every fixed row here is paid for by the players list. (The
+            // Game Setup sheet keeps its caption — it has the room.)
+            if (fillWithBots) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(0.8f),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val difficultyLabels = mapOf(
+                        BotDifficulty.EASY to stringResource(Res.string.difficulty_easy),
+                        BotDifficulty.MEDIUM to stringResource(Res.string.difficulty_medium),
+                        BotDifficulty.HARD to stringResource(Res.string.difficulty_hard)
+                    )
+                    BotDifficulty.entries.forEach { difficulty ->
+                        val isSelected = selectedDifficulty == difficulty
+                        val label = difficultyLabels[difficulty] ?: difficulty.label
+                        val primary = MaterialTheme.colorScheme.primary
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    if (isSelected) primary.copy(alpha = 0.12f)
+                                    else MaterialTheme.colorScheme.surfaceVariant
+                                )
+                                .border(
+                                    width = if (isSelected) 2.dp else 1.dp,
+                                    color = if (isSelected) primary else primary.copy(alpha = 0.2f),
+                                    shape = RoundedCornerShape(12.dp)
+                                )
+                                .clickable { onDifficulty(difficulty) }
+                                .padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            // Single line — the "Forgiving/Balanced/Expert" blurbs live in the
+                            // Game Setup sheet; here they doubled the chip height for words the
+                            // host has already seen.
+                            Text(
+                                text = label,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isSelected) primary else MaterialTheme.colorScheme.onSurface
                             )
-                            .border(
-                                width = if (isSelected) 2.dp else 1.dp,
-                                color = if (isSelected) primary else primary.copy(alpha = 0.2f),
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                            .clickable { onDifficulty(difficulty) }
-                            .padding(vertical = 8.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        // Single line — the "Forgiving/Balanced/Expert" blurbs live in the
-                        // Game Setup sheet; here they doubled the chip height for words the
-                        // host has already seen.
-                        Text(
-                            text = label,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isSelected) primary else MaterialTheme.colorScheme.onSurface
-                        )
+                        }
                     }
                 }
             }
@@ -1003,6 +1040,48 @@ private fun ErrorSection(error: String, onClearError: () -> Unit) {
 /** A dismissible "what is this game" card for first-timers waiting in the room — the invited
  *  novice who lands here cold via a deep link. Reuses the objective/teams help copy and opens
  *  the full [HowToPlaySheet] for the rest. Shown only when [gamesPlayed] is 0. */
+@Composable
+private fun QuickPlayPrimer(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(Res.string.quick_play_primer_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(Res.string.cd_dismiss),
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+            }
+            Text(
+                text = stringResource(Res.string.quick_play_primer_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(Res.string.quick_play_primer_body_2),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
+            )
+        }
+    }
+}
+
 @Composable
 private fun WaitingRoomPrimer(
     onHowToPlay: () -> Unit,

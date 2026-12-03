@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.cards.game.literature.preferences.TutorialPrefs
 import com.cards.game.literature.network.NetworkMonitor
 import com.cards.game.literature.notifications.RequestNotificationPermissionOnce
 import com.cards.game.literature.ui.home.GameSetupDialog
@@ -137,7 +138,7 @@ fun LobbyScreen(
             // Quick Play: a table in seconds, every time. The server seats you at a public table
             // that has not dealt yet or opens one that deals itself shortly; never a running game.
             Button(
-                onClick = { viewModel.quickPlay(playerName) },
+                onClick = { TutorialPrefs.markQuickPlayTried(); viewModel.quickPlay(playerName) },
                 modifier = Modifier
                     .fillMaxWidth(0.8f)
                     .height(56.dp),
@@ -152,12 +153,12 @@ fun LobbyScreen(
                         strokeWidth = 2.5.dp
                     )
                 } else {
-                    Icon(Icons.Filled.Bolt, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Filled.Bolt, contentDescription = null, modifier = Modifier.size(24.dp))
                     // The bolt glyph carries ~6dp of empty box on each side, so 2dp here reads as the usual 8dp.
                     Spacer(modifier = Modifier.width(2.dp))
                     Text(
                         text = stringResource(Res.string.lobby_quick_play),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
                 }
