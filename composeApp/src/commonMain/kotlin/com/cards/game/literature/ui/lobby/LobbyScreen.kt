@@ -1,5 +1,6 @@
 package com.cards.game.literature.ui.lobby
 
+import com.cards.game.literature.ui.common.errorMessages
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -60,8 +61,10 @@ fun LobbyScreen(
         }
     }
 
-    LaunchedEffect(uiState.errorMessage) {
-        uiState.errorMessage?.let {
+    val errorMessages = errorMessages()
+    val errorText = uiState.errorMessage?.let { errorMessages.of(it) }
+    LaunchedEffect(errorText) {
+        errorText?.let {
             snackbarHostState.showSnackbar(it, duration = SnackbarDuration.Short)
             viewModel.clearError()
         }

@@ -115,6 +115,11 @@
     <string name="error_seat_lost">You are no longer in this room — you were away too long. Join again with the room code.</string>
     <string name="error_room_gone">This game is no longer available — the room may have closed or the server restarted.</string>
     <string name="button_update">Update</string>
+    <string name="error_no_internet">No internet connection. Check your network and try again.</string>
+    <string name="error_server_unreachable">Couldn't reach the game server. Check your connection and try again.</string>
+    <string name="error_generic">Something went wrong. Please try again later.</string>
+    <string name="error_reconnect_failed">Couldn't reconnect to the game. Check your connection and try again.</string>
+    <string name="error_not_connected">You are not connected right now. Please wait a moment and try again.</string>
     <string name="error_update_required">Please update to the latest version to keep playing online.</string>
     <string name="reconnect_waiting">Waiting for %1$s to reconnect… (%2$ds)</string>
     <string name="game_your_turn">✦ Your Turn!</string>
