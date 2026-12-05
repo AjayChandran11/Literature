@@ -307,8 +307,12 @@ class GameRoom(
     /** Test visibility: the in-flight Option C pass selection, if any. */
     internal val pendingPassForTest: PendingPass? get() = gameState?.pendingPass
 
-    /** Test visibility: seats queued to be handed back from a bot at their next turn. */
-    internal val pendingReclaimIdsForTest: Set<String> get() = pendingReclaims.keys.toSet()
+    /**
+     * Test visibility: seats queued to be handed back from a bot at their next turn. Copied by
+     * iteration, not toSet(): the bot thread may empty the map between toSet()'s size check and
+     * its first(), which threw NoSuchElementException once on CI.
+     */
+    internal val pendingReclaimIdsForTest: Set<String> get() = HashSet(pendingReclaims.keys)
 
     /** Test hook: arm the current player's turn clock as checkNextTurn() would. */
     internal fun startTurnTimerForTest() = startTurnTimer()
