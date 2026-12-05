@@ -137,6 +137,22 @@ class GameRoomTablesTest {
     }
 
     @Test
+    fun aQuickTableGetsItsClockBackWhenItsOnlyPlayerReturns() = runBlocking {
+        val room = GameRoom("QP6", 4, isPublic = true)
+        val (ga, socket) = seated(room, "GA")
+        room.getPlayerSession(ga)!!.isConnected = false
+        room.scheduleAutoStart(100)
+        delay(400)
+        assertNull(room.autoStartAtMs, "the clock gave up with nobody here")
+
+        assertTrue(room.handleReconnect(ga))
+        assertEquals(RoomPhase.WAITING, room.phase)
+        assertNotNull(room.autoStartAtMs, "the one who came back gets the clock going again")
+        assertTrue(Regex("\"autoStartInMs\":\\d+").containsMatchIn(socket.sentText()), "and is told so in the room update")
+        room.cleanup()
+    }
+
+    @Test
     fun aDeclinedAutoStartTellsTheTableAndKeepsTheClockRunning() = runBlocking {
         val room = GameRoom("QP4", 4, isPublic = true)
         val (_, aSocket) = seated(room, "A")
