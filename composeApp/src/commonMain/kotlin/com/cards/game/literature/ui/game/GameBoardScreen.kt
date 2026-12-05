@@ -1,5 +1,6 @@
 package com.cards.game.literature.ui.game
 
+import com.cards.game.literature.ui.common.errorMessages
 import com.cards.game.literature.PageUnloadGuard
 import com.cards.game.literature.ui.common.BackHandler
 import com.cards.game.literature.ui.common.formatArgs
@@ -395,10 +396,11 @@ fun GameBoardContent(
     // Error snackbar — one-shot events (failed asks/claims, server rejections). Replace any
     // visible error with the newest rather than queueing a backlog of stale messages.
     val snackbarHostState = remember { SnackbarHostState() }
+    val errorMessages = errorMessages()
     LaunchedEffect(Unit) {
         viewModel.errorEvents.collect { message ->
             snackbarHostState.currentSnackbarData?.dismiss()
-            launch { snackbarHostState.showSnackbar(message, duration = SnackbarDuration.Short) }
+            launch { snackbarHostState.showSnackbar(errorMessages.of(message), duration = SnackbarDuration.Short) }
         }
     }
 

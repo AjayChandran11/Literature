@@ -5,6 +5,8 @@ import com.cards.game.literature.bot.BotDifficulty
 import com.cards.game.literature.model.*
 import com.cards.game.literature.rethrowIfPlatformFatal
 import com.cards.game.literature.network.NetworkMonitor
+import com.cards.game.literature.notifications.PushTokens
+import com.cards.game.literature.notifications.requestPushToken
 import com.cards.game.literature.preferences.GamePrefs
 import com.cards.game.literature.preferences.OnlineSessionBackup
 import com.cards.game.literature.protocol.*
@@ -393,7 +395,7 @@ class OnlineGameRepository(
         // Pre-connection internet check
         if (!NetworkMonitor.isNetworkAvailable.value) {
             log.w { "No internet connection — aborting connect" }
-            _errors.emit("No internet connection")
+            _errors.emit(OnlineErrors.NO_INTERNET)
             _connectionState.value = ConnectionState.DISCONNECTED
             return
         }
@@ -419,6 +421,7 @@ class OnlineGameRepository(
                     // Send the initial message
                     val text = json.encodeToString(firstMessage)
                     send(Frame.Text(text))
+                    registerPushToken()
 
                     // Listen for messages
                     for (frame in incoming) {
@@ -448,7 +451,7 @@ class OnlineGameRepository(
                 // raw socket errors then is just noise. Terminal give-up is still reported
                 // via "Failed to reconnect after N attempts" in scheduleReconnect().
                 if (myPlayerId.isEmpty() || roomCode.isEmpty()) {
-                    _errors.emit("Connection error: ${e.message}")
+                    _errors.emit(if (NetworkMonitor.isNetworkAvailable.value) OnlineErrors.UNREACHABLE else OnlineErrors.NO_INTERNET)
                 }
             } finally {
                 // Only the CURRENT connection owns this bookkeeping. disconnect() cancels the old
@@ -493,6 +496,22 @@ class OnlineGameRepository(
     }
 
     /**
+     * Hands the server this phone's push token for the seat on this socket, and again whenever
+     * Firebase rotates it, so the server can still reach the player once Android has killed the
+     * connection (minutes after the app leaves the screen). Sent behind the seat request on the
+     * same socket, so it always finds the seat already taken; a refused seat simply has nothing
+     * to attach it to. Platforms without a push service never report a token, so nothing goes out
+     * there, and a player who has turned notifications off hands over nothing either.
+     */
+    private fun CoroutineScope.registerPushToken() = launch {
+        if (!runCatching { GamePrefs.isNotificationsEnabled() }.getOrDefault(true)) return@launch
+        requestPushToken()
+        PushTokens.token.filterNotNull().collect { token ->
+            sendMessage(ClientMessage.RegisterPush(token))
+        }
+    }
+
+    /**
      * Schedules a single reconnect attempt with exponential backoff + jitter.
      * Called from the connection's finally block on every failure, so the
      * attempt counter must live at repository level — a local variable here
@@ -505,7 +524,7 @@ class OnlineGameRepository(
             if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
                 _connectionState.value = ConnectionState.DISCONNECTED
                 log.e { "Failed to reconnect after $MAX_RECONNECT_ATTEMPTS attempts" }
-                _errors.emit("Failed to reconnect after $MAX_RECONNECT_ATTEMPTS attempts")
+                _errors.emit(OnlineErrors.RECONNECT_FAILED)
                 reconnectAttempts = 0
                 return@launch
             }
@@ -532,7 +551,7 @@ class OnlineGameRepository(
 
     private suspend fun sendMessage(message: ClientMessage) {
         val session = webSocketSession ?: run {
-            _errors.emit("Not connected")
+            _errors.emit(OnlineErrors.NOT_CONNECTED)
             return
         }
         try {
@@ -542,7 +561,8 @@ class OnlineGameRepository(
             throw e
         } catch (e: Throwable) { // Throwable, not Exception — see warmUp
             rethrowIfPlatformFatal(e)
-            _errors.emit("Send failed: ${e.message}")
+            log.w(e) { "Send failed" }
+            _errors.emit(OnlineErrors.UNKNOWN)
         }
     }
 
@@ -707,11 +727,15 @@ class OnlineGameRepository(
             }
             is ServerMessage.Error -> {
                 log.w { "Server error: ${message.message}" }
-                if (!handleSessionError(message.message)) _errors.emit(message.message)
+                if (!handleSessionError(message.message)) {
+                    // A decode failure is server-side dev text, not something a player can act on.
+                    val technical = message.message.startsWith("Invalid message format")
+                    _errors.emit(if (technical) OnlineErrors.UNKNOWN else message.message)
+                }
             }
             is ServerMessage.RoomClosed -> {
                 log.i { "Room $roomCode closed" }
-                _errors.emit("Room was closed")
+                _errors.emit(OnlineErrors.ROOM_CLOSED)
                 disconnect()
             }
             is ServerMessage.HostTransferred -> {

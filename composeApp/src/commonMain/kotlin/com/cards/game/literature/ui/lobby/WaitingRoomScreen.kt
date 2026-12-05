@@ -1,5 +1,6 @@
 package com.cards.game.literature.ui.lobby
 
+import com.cards.game.literature.ui.common.errorMessages
 import com.cards.game.literature.preferences.TutorialPrefs
 import com.cards.game.literature.ui.common.BackHandler
 import com.cards.game.literature.ui.common.enumSaver
@@ -196,9 +197,10 @@ fun WaitingRoomScreen(
             onLeave()
         }
     }
+    val errorMessages = errorMessages()
     val errorToShow = when {
         uiState.isStartGameTimedOut -> startGameTimeoutMsg
-        else -> uiState.errorMessage
+        else -> uiState.errorMessage?.let { errorMessages.of(it) }
     }
 
     Scaffold(
