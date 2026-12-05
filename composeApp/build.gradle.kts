@@ -13,8 +13,8 @@ plugins {
     alias(libs.plugins.kover)
 }
 
-val appVersionName = "1.2.0"
-val appVersionCode = 37
+val appVersionName = "1.2.1"
+val appVersionCode = 38
 
 // Single source of truth for the version on wasm: Android reads BuildConfig, but wasm has
 // no equivalent, so generate the AppInfo actual from the Gradle version at build time.
@@ -194,5 +194,6 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.analytics)
+    implementation(libs.firebase.messaging)
 }
 
