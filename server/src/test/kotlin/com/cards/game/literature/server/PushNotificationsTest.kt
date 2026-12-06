@@ -150,6 +150,46 @@ class PushNotificationsTest {
         room.cleanup()
     }
 
+    /** A on turn against three bots: the deal Quick Play gives a player nobody else joined. */
+    private fun soloGame(a: String) = GameState(
+        gameId = "g",
+        players = listOf(
+            Player(a, "A", "team_1", hand = listOf(card(Suit.SPADES, CardValue.TWO))),
+            Player("bot_0", "Alice", "team_2", hand = listOf(card(Suit.SPADES, CardValue.THREE)), isBot = true),
+            Player("bot_1", "Bob", "team_1", hand = listOf(card(Suit.SPADES, CardValue.FOUR)), isBot = true),
+            Player("bot_2", "Charlie", "team_2", hand = listOf(card(Suit.SPADES, CardValue.FIVE)), isBot = true),
+        ),
+        teams = listOf(Team("team_1", "Team 1", listOf(a, "bot_1")), Team("team_2", "Team 2", listOf("bot_0", "bot_2"))),
+        currentPlayerIndex = 0,
+        phase = GamePhase.IN_PROGRESS,
+        playerCount = 4,
+    )
+
+    @Test
+    fun aTableOfBotsNeverPushesATurn() = runBlocking {
+        val sender = RecordingPushSender()
+        val room = room("SOLO", sender)
+        val a = room.seat("A")
+        room.installRunningGameForTest(soloGame(a))
+
+        room.handleDisconnect(a) // on their own turn, but nobody is waiting on them
+        assertTrue(sender.of(PushType.YOUR_TURN).isEmpty(), "no one else is at this table")
+        room.cleanup()
+    }
+
+    @Test
+    fun aTurnIsStillPushedWhenTheOthersAreMerelyAway() = runBlocking {
+        val sender = RecordingPushSender()
+        val room = room("AWAY", sender)
+        val a = room.seat("A"); val b = room.seat("B"); val c = room.seat("C"); val d = room.seat("D")
+        room.installRunningGameForTest(midGame(a, b, c, d))
+        room.away(b); room.away(c); room.away(d) // everyone switched away; nobody left on purpose
+
+        room.handleDisconnect(a)
+        assertEquals(listOf("tok-A"), sender.tokens(PushType.YOUR_TURN), "the others are still in the game, just not looking")
+        room.cleanup()
+    }
+
     @Test
     fun droppingOnYourOwnTurnIsToldAtOnce() = runBlocking {
         val sender = RecordingPushSender()

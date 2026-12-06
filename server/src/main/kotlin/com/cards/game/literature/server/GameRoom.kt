@@ -81,6 +81,8 @@ class GameRoom(
     /** When this table will deal itself (epoch ms); null when no countdown runs. */
     var autoStartAtMs: Long? = null
         private set
+    /** Set when the clock gave up because nobody was here; the first one back re-arms it with this delay. */
+    private var autoStartResumeDelayMs: Long? = null
 
     var phase: RoomPhase = RoomPhase.WAITING
         private set
@@ -244,6 +246,7 @@ class GameRoom(
     fun scheduleAutoStart(delayMs: Long) {
         autoStartJob?.cancel()
         autoStartAtMs = System.currentTimeMillis() + delayMs
+        autoStartResumeDelayMs = null
         autoStartJob = roomScope.launch {
             delay(delayMs)
             autoStartJob = null
@@ -253,6 +256,7 @@ class GameRoom(
             }
             if (players.values.none { it.isConnected }) {
                 autoStartAtMs = null
+                autoStartResumeDelayMs = delayMs // handleReconnect starts it again for whoever comes back
                 log.info("[{}] Auto-start skipped: nobody left at the table", roomCode)
                 return@launch
             }
@@ -513,6 +517,7 @@ class GameRoom(
             autoStartJob?.cancel()
             autoStartJob = null
             autoStartAtMs = null
+            autoStartResumeDelayMs = null
             botPlayer = BotPlayer(difficulty = difficulty)
 
             val gameId = "game_${roomCode}_${System.currentTimeMillis()}"
@@ -756,7 +761,7 @@ class GameRoom(
             // went out for it. Say so now; the clock gives them the rest of the minute.
             gameState?.let { s ->
                 if (s.phase == GamePhase.IN_PROGRESS && s.pendingPass == null &&
-                    s.currentPlayer.id == playerId && !s.currentPlayer.isBot
+                    s.currentPlayer.id == playerId && !s.currentPlayer.isBot && othersStillPlaying(playerId)
                 ) pushIfAway(playerSession, PushType.YOUR_TURN)
             }
 
@@ -1036,6 +1041,10 @@ class GameRoom(
             // Broadcast updated views to all
             broadcastGameViews()
         } else {
+            // The clock gave up while nobody was here (see scheduleAutoStart). The first one back
+            // gets it going again, so a Quick Play host who stepped out during the countdown does
+            // not come back to a table that will never deal.
+            if (phase == RoomPhase.WAITING && !closed) autoStartResumeDelayMs?.let { scheduleAutoStart(it) }
             val roomState = toRoomState()
             session.send(ServerMessage.RoomUpdate(roomState))
             // If the room was reset for a rematch while this player was disconnected, they
@@ -1267,8 +1276,16 @@ class GameRoom(
         if (current.id == pushedTurnHolderId) return // the same turn, kept by a successful ask
         pushedTurnHolderId = current.id
         if (state.phase != GamePhase.IN_PROGRESS || state.pendingPass != null || current.isBot) return
+        if (!othersStillPlaying(current.id)) return
         pushIfAway(players[current.id], PushType.YOUR_TURN)
     }
+
+    /**
+     * Whether anyone else is in this game, here or merely away. A turn push asks someone to come
+     * back to people who are waiting on them; at a table of bots nobody is, so it stays quiet.
+     */
+    private fun othersStillPlaying(playerId: String): Boolean =
+        players.values.any { it.playerId != playerId && !it.intentionalLeave }
 
     /**
      * A push to one seat, but only when its socket is gone: anyone connected is looking at the
