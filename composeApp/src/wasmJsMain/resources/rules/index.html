@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>How to Play Literature (Fish Card Game): Rules and a Free Online Demo</title>
+    <meta name="description" content="The rules of Literature, the team card game also called Fish or Canadian Fish: the 48-card deck, half suits, asking, claiming and winning, with tips for your first game. Then try a free game in your browser.">
+    <link rel="canonical" href="https://literature-game.pages.dev/rules/">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Literature">
+    <meta property="og:title" content="How to play Literature, the Fish card game">
+    <meta property="og:description" content="The rules in five minutes, then a free game in your browser. No install, no sign-up.">
+    <meta property="og:url" content="https://literature-game.pages.dev/rules/">
+    <meta property="og:image" content="https://literature-game.pages.dev/icon-512.png">
+    <meta name="twitter:card" content="summary">
+    <meta name="theme-color" content="#14342b">
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <link rel="apple-touch-icon" href="/icon-192.png">
+    <!-- Same GA4 web stream as the game, so a reader who taps "Try it" is one visitor, not two. -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-EQR8K69SN9"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-EQR8K69SN9');
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How many players does Literature need?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Four, six or eight, in two equal teams. The Literature app also lets you play alone against bots." }
+        },
+        {
+          "@type": "Question",
+          "name": "Is Literature the same game as Fish or Canadian Fish?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. The same game goes by all three names. The rules on this page are the common form: 48 cards, eight half suits, and points scored by claiming a half suit and naming who holds each card." }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I play Literature online with friends?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. The Android app has private rooms you share by link, and Quick Play seats you at a public room that starts within a minute, with bots filling any empty seats. The web version joins the same rooms." }
+        },
+        {
+          "@type": "Question",
+          "name": "Is the Literature app free?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. It is free, with no ads and no purchases." }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Literature work on iPhone?",
+          "acceptedAnswer": { "@type": "Answer", "text": "There is no iPhone app yet. The web version runs in Safari 18.2 and newer, and in Chrome 119 and newer on any device, with nothing to install." }
+        },
+        {
+          "@type": "Question",
+          "name": "How long does a game of Literature take?",
+          "acceptedAnswer": { "@type": "Answer", "text": "About 20 to 30 minutes with six people. A four-player game against bots is shorter." }
+        }
+      ]
+    }
+    </script>
+    <style>
+        :root {
+            --bg: #0f261f;
+            --panel: #1d4439;
+            --panel-2: #173a30;
+            --accent: #f2c14e;
+            --text: #f5f5f0;
+            --muted: #b9c7c0;
+            --line: rgba(255, 255, 255, 0.12);
+        }
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            margin: 0;
+            background: radial-gradient(circle at 50% 0%, #1d4439 0%, #0f261f 60%) fixed var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+            font-size: 17px;
+            line-height: 1.6;
+            -webkit-text-size-adjust: 100%;
+        }
+        a { color: var(--accent); }
+        .wrap { max-width: 720px; margin: 0 auto; padding: 0 16px; }
+
+        /* ── Hero ── */
+        .hero { text-align: center; padding: 40px 0 8px; }
+        .suits { font-size: 30px; letter-spacing: 8px; color: var(--accent); }
+        h1 { font-size: 30px; line-height: 1.2; margin: 14px 0 10px; }
+        .lead { color: var(--muted); font-size: 18px; margin: 0 auto 22px; max-width: 560px; }
+
+        .cta { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 0 0 8px; }
+        a.btn {
+            display: inline-block; text-decoration: none; font-weight: 700; font-size: 16px;
+            padding: 14px 22px; border-radius: 14px; min-width: 220px; text-align: center;
+        }
+        a.primary { background: var(--accent); color: #14342b; }
+        a.secondary { background: transparent; color: var(--text); border: 1px solid rgba(255, 255, 255, 0.3); }
+        .note { color: var(--muted); font-size: 14px; text-align: center; margin: 6px 0 0; }
+
+        /* ── Page nav ── */
+        nav.toc { margin: 28px 0 8px; font-size: 15px; }
+        nav.toc ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; }
+        nav.toc a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+        nav.toc a:hover { color: var(--accent); }
+
+        /* ── Sections ── */
+        section { padding: 26px 0 6px; border-top: 1px solid var(--line); margin-top: 22px; }
+        section:first-of-type { border-top: 0; margin-top: 0; }
+        h2 { font-size: 23px; line-height: 1.25; margin: 0 0 12px; }
+        h2::after { content: ""; display: block; width: 44px; height: 3px; background: var(--accent); border-radius: 2px; margin-top: 8px; }
+        h3 { font-size: 18px; margin: 20px 0 6px; }
+        p { margin: 0 0 14px; }
+        ol, ul { padding-left: 22px; margin: 0 0 14px; }
+        li { margin-bottom: 8px; }
+        strong { color: #fff; }
+
+        .panel { background: var(--panel); border-radius: 18px; padding: 18px 20px; margin: 0 0 16px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); }
+        .glance { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; }
+        .glance div { border-left: 3px solid var(--accent); padding-left: 10px; }
+        .glance dt { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
+        .glance dd { margin: 2px 0 0; font-weight: 600; }
+
+        .suitgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 6px 0 16px; }
+        .chip { background: var(--panel-2); border-radius: 12px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+        .chip .s { font-size: 22px; width: 26px; text-align: center; }
+        .chip.red .s { color: #ff7a7a; }
+        .chip.black .s { color: #f5f5f0; }
+        .chip b { display: block; font-size: 14px; color: var(--muted); font-weight: 600; }
+        .chip span.cards { letter-spacing: 1px; }
+
+        .callout { border-left: 4px solid var(--accent); background: rgba(242, 193, 78, 0.08); padding: 12px 16px; border-radius: 0 12px 12px 0; margin: 0 0 16px; }
+        .callout p:last-child { margin-bottom: 0; }
+
+        .steps { counter-reset: step; list-style: none; padding: 0; }
+        .steps li { counter-increment: step; position: relative; padding-left: 44px; margin-bottom: 12px; }
+        .steps li::before {
+            content: counter(step); position: absolute; left: 0; top: 1px;
+            width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #14342b;
+            font-weight: 800; display: flex; align-items: center; justify-content: center;
+        }
+
+        .faq h3 { margin-top: 18px; }
+        .end { text-align: center; padding-bottom: 10px; }
+        footer { border-top: 1px solid var(--line); margin-top: 30px; padding: 22px 0 40px; color: var(--muted); font-size: 14px; text-align: center; }
+        footer a { color: var(--muted); margin: 0 8px; }
+
+        @media (max-width: 480px) {
+            body { font-size: 16px; }
+            .hero { padding-top: 30px; }
+            h1 { font-size: 26px; }
+            .lead { font-size: 16px; }
+            a.btn { width: 100%; }
+            .glance { grid-template-columns: 1fr; }
+            .suitgrid { grid-template-columns: 1fr 1fr; gap: 8px; }
+            .chip { padding: 8px 10px; }
+        }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <header class="hero">
+        <!-- U+FE0E pins text presentation: Android browsers otherwise render bare suit glyphs as
+             fixed-colour emoji (red hearts, near-invisible spades) instead of the gold. -->
+        <div class="suits">&spades;&#xFE0E; &hearts;&#xFE0E; &diams;&#xFE0E; &clubs;&#xFE0E;</div>
+        <h1>How to play Literature, the Fish card game</h1>
+        <p class="lead">A team card game of memory and deduction for 4, 6 or 8 players. Two teams race to collect and claim half suits. Also known as Fish or Canadian Fish.</p>
+        <div class="cta">
+            <a class="btn primary" data-cta="demo" href="/?demo">Try it in your browser</a>
+            <a class="btn secondary" data-cta="play" href="https://play.google.com/store/apps/details?id=com.cards.game.literature&amp;referrer=utm_source%3Dliterature_web%26utm_medium%3Drules_page">Get it on Google Play</a>
+        </div>
+        <p class="note">The browser game is free and needs no install or sign-up. It takes a few seconds to load.</p>
+        <nav class="toc" aria-label="On this page">
+            <ul>
+                <li><a href="#deck">The deck</a></li>
+                <li><a href="#teams">Teams</a></li>
+                <li><a href="#asking">Asking</a></li>
+                <li><a href="#claiming">Claiming</a></li>
+                <li><a href="#winning">Winning</a></li>
+                <li><a href="#tips">Tips</a></li>
+                <li><a href="#faq">Questions</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <section id="glance">
+            <div class="panel">
+                <dl class="glance">
+                    <div><dt>Players</dt><dd>4, 6 or 8, in two equal teams</dd></div>
+                    <div><dt>Deck</dt><dd>48 cards: a standard pack without the 8s</dd></div>
+                    <div><dt>Goal</dt><dd>Claim more of the 8 half suits than the other team</dd></div>
+                    <div><dt>Time</dt><dd>20 to 30 minutes</dd></div>
+                </dl>
+            </div>
+        </section>
+
+        <section id="deck">
+            <h2>The deck and the half suits</h2>
+            <p>Take a standard 52-card pack and remove the four 8s. The 48 cards that remain form <strong>eight half suits of six cards each</strong>: for every suit, a low half (2 to 7) and a high half (9 to Ace). Everything in Literature is about these eight sets.</p>
+            <div class="suitgrid">
+                <div class="chip black"><span class="s">&spades;&#xFE0E;</span><div><b>Low spades</b><span class="cards">2 3 4 5 6 7</span></div></div>
+                <div class="chip black"><span class="s">&spades;&#xFE0E;</span><div><b>High spades</b><span class="cards">9 10 J Q K A</span></div></div>
+                <div class="chip red"><span class="s">&hearts;&#xFE0E;</span><div><b>Low hearts</b><span class="cards">2 3 4 5 6 7</span></div></div>
+                <div class="chip red"><span class="s">&hearts;&#xFE0E;</span><div><b>High hearts</b><span class="cards">9 10 J Q K A</span></div></div>
+                <div class="chip red"><span class="s">&diams;&#xFE0E;</span><div><b>Low diamonds</b><span class="cards">2 3 4 5 6 7</span></div></div>
+                <div class="chip red"><span class="s">&diams;&#xFE0E;</span><div><b>High diamonds</b><span class="cards">9 10 J Q K A</span></div></div>
+                <div class="chip black"><span class="s">&clubs;&#xFE0E;</span><div><b>Low clubs</b><span class="cards">2 3 4 5 6 7</span></div></div>
+                <div class="chip black"><span class="s">&clubs;&#xFE0E;</span><div><b>High clubs</b><span class="cards">9 10 J Q K A</span></div></div>
+            </div>
+            <p>Why no 8s? With the 8 gone, each suit splits cleanly into two halves of six, and nobody has to remember which half an 8 belongs to.</p>
+        </section>
+
+        <section id="teams">
+            <h2>Teams and the deal</h2>
+            <p>Split into two equal teams: 2 against 2, 3 against 3, or 4 against 4. Sit so that the teams alternate around the table and no two teammates are side by side.</p>
+            <p>Deal out all 48 cards. That is 12 cards each with four players, 8 each with six, and 6 each with eight. You see only your own hand. Where every other card sits is what the game is about finding out.</p>
+        </section>
+
+        <section id="asking">
+            <h2>Your turn: asking for a card</h2>
+            <p>On your turn you pick <strong>one opponent</strong> and ask them for <strong>one specific card</strong>, for example "Priya, do you have the 7 of spades?" Two rules make this a game of deduction rather than guessing:</p>
+            <ol>
+                <li><strong>You must already hold a card from the same half suit</strong> as the one you ask for. To ask for the 7 of spades you need at least one low spade in your hand.</li>
+                <li><strong>You cannot ask for a card you hold yourself</strong>, and you never ask a teammate.</li>
+            </ol>
+            <p>Then one of two things happens:</p>
+            <ol class="steps">
+                <li><strong>They have it.</strong> They hand it over, and you ask again. Anyone, any card, as long as the two rules still hold. Keep going as long as you keep guessing right.</li>
+                <li><strong>They do not have it.</strong> Your turn ends, and the opponent you asked takes the next turn.</li>
+            </ol>
+            <div class="callout">
+                <p><strong>Every ask is public.</strong> When you ask for the 7 of spades, the whole table learns that you hold at least one low spade. If you are refused, everyone also learns that your opponent does not have the 7. Good players track these facts for both sides, and that is the whole game.</p>
+            </div>
+        </section>
+
+        <section id="claiming">
+            <h2>Claiming a half suit</h2>
+            <p>Collecting cards does not score by itself. Points come from <strong>claims</strong>. When you believe your team holds all six cards of a half suit, you claim it on your turn by saying <strong>which teammate holds each of the six cards</strong>, yourself included.</p>
+            <ul>
+                <li>Name all six correctly and your team scores the half suit.</li>
+                <li>Get any card wrong, or discover an opponent holds one, and <strong>the other team scores it instead</strong>.</li>
+            </ul>
+            <p>Either way the six cards leave the game. Because a wrong claim hands a point to the other side, most of Literature is about building certainty before you commit. Your teammates cannot tell you what they hold, so you learn it from their asks.</p>
+        </section>
+
+        <section id="out-of-cards">
+            <h2>Running out of cards</h2>
+            <p>Hands shrink as cards are won and claimed. A player with no cards left stays at the table: they can no longer ask, so when a turn would come to them it passes to a teammate who still has cards. Their team keeps playing, and they can still be part of a claim.</p>
+        </section>
+
+        <section id="winning">
+            <h2>Winning</h2>
+            <p>The game ends when all eight half suits have been claimed. <strong>The team with more half suits wins.</strong> Four each is a draw.</p>
+        </section>
+
+        <section id="tips">
+            <h2>Tips for your first game</h2>
+            <ol>
+                <li><strong>Remember every ask and every refusal</strong>, your opponents' as much as your own. Each one pins a card to a hand, or rules one out.</li>
+                <li><strong>Listen to your teammates' asks.</strong> They cannot tell you what they hold, but asking for the 10 of hearts tells you they have a high heart.</li>
+                <li><strong>An ask is also a confession.</strong> Asking for a card tells your opponents you hold that half suit, and they will come asking for it. Sometimes it is worth asking for something safe first.</li>
+                <li><strong>Do not claim on a hunch.</strong> Know where all six cards are, not just that your team probably has them. A wrong claim is a free point for the other side.</li>
+                <li><strong>Ask the player who just asked you.</strong> If someone asked you for a low club, they hold low clubs. That is where to go hunting.</li>
+            </ol>
+        </section>
+
+        <section id="go-fish">
+            <h2>Literature and Go Fish</h2>
+            <p>The two games share the "do you have…?" mechanic and nothing else. Go Fish is a solo game of luck for children. Literature is a <strong>team game of deduction</strong>: you can only ask within half suits you already hold, every ask is public information, and the points come from claims that require you to say exactly who holds what. It is closer to a detective game than to Go Fish.</p>
+        </section>
+
+        <section id="faq" class="faq">
+            <h2>Questions</h2>
+            <h3>How many players does Literature need?</h3>
+            <p>Four, six or eight, in two equal teams. The app also lets you play alone against bots, which is the easiest way to learn.</p>
+            <h3>Is Literature the same game as Fish or Canadian Fish?</h3>
+            <p>Yes. The same game goes by all three names. The rules on this page are the common form: 48 cards, eight half suits, and points scored by claiming a half suit and naming who holds each card.</p>
+            <h3>Can I play Literature online with friends?</h3>
+            <p>Yes. The Android app has private rooms you share by link, and Quick Play seats you at a public room that starts within a minute, with bots filling any empty seats. The web version joins the same rooms, so a friend without the app can still take a seat.</p>
+            <h3>Is the app free?</h3>
+            <p>Yes. It is free, with no ads and no purchases.</p>
+            <h3>Does it work on iPhone?</h3>
+            <p>There is no iPhone app yet. The web version runs in Safari 18.2 and newer, and in Chrome 119 and newer on any device, with nothing to install.</p>
+            <h3>How long does a game take?</h3>
+            <p>About 20 to 30 minutes with six people. A four-player game against bots is shorter.</p>
+        </section>
+
+        <section class="end">
+            <h2 style="text-align:center">Ready to try a hand?</h2>
+            <p class="lead">Play one game against bots right here in your browser. If you like it, the Android app adds friends, online rooms and a daily puzzle.</p>
+            <div class="cta">
+                <a class="btn primary" data-cta="demo" href="/?demo">Try it in your browser</a>
+                <a class="btn secondary" data-cta="play" href="https://play.google.com/store/apps/details?id=com.cards.game.literature&amp;referrer=utm_source%3Dliterature_web%26utm_medium%3Drules_page">Get it on Google Play</a>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <a href="/">Play in your browser</a>
+        <a href="https://play.google.com/store/apps/details?id=com.cards.game.literature">Google Play</a>
+        <a href="https://ajaychandran11.github.io/Literature/privacy">Privacy policy</a>
+    </footer>
+</div>
+<script>
+    // Which button the reader leaves by. "transport_type: beacon" hands the hit to the browser's
+    // sendBeacon, which survives the navigation the click is about to cause.
+    document.querySelectorAll('a[data-cta]').forEach(function (a) {
+        a.addEventListener('click', function () {
+            if (!window.gtag) return;
+            var name = a.dataset.cta === 'play' ? 'get_app_clicked' : 'demo_clicked';
+            gtag('event', name, { surface: 'rules_page', transport_type: 'beacon' });
+        });
+    });
+</script>
+</body>
+</html>

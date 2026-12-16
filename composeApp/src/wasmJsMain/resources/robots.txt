@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://literature-game.pages.dev/sitemap.xml
