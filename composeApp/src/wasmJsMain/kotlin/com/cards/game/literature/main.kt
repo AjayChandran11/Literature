@@ -6,6 +6,7 @@ import androidx.compose.ui.window.ComposeViewport
 import com.cards.game.literature.analytics.Analytics
 import com.cards.game.literature.analytics.AnalyticsEvent
 import com.cards.game.literature.deeplink.DeepLinkHandler
+import com.cards.game.literature.deeplink.DemoMode
 import com.cards.game.literature.di.appModule
 import com.cards.game.literature.network.NetworkMonitor
 import androidx.compose.runtime.LaunchedEffect
@@ -27,10 +28,18 @@ fun main() {
     val resume = OnlineSessionBackup.load()
     val urlRoom = DeepLinkHandler.extractRoomCode(window.location.href)
     val urlPuzzle = DeepLinkHandler.extractPuzzleNumber(window.location.href)
+    val urlDemo = DeepLinkHandler.isDemoLink(window.location.href)
     if (urlPuzzle != null) {
         // A puzzle share link: the visitor came to play this puzzle, ahead of any saved session.
         Analytics.log(AnalyticsEvent.PuzzleLinkOpened(urlPuzzle))
         DeepLinkHandler.submitDestination(DeepLinkHandler.LaunchDestination.DAILY_PUZZLE)
+        window.history.replaceState(null, "", window.location.pathname)
+    } else if (urlDemo) {
+        // The rules page's "Try it in your browser": a stranger sampling the game, ahead of any
+        // saved session. DemoMode turns on the get-the-app asks; the destination deals the game.
+        DemoMode.start()
+        Analytics.log(AnalyticsEvent.DemoOpened)
+        DeepLinkHandler.submitDestination(DeepLinkHandler.LaunchDestination.DEMO_GAME)
         window.history.replaceState(null, "", window.location.pathname)
     } else if (resume != null && (urlRoom == null || urlRoom == resume.roomCode)) {
         DeepLinkHandler.submitResume(

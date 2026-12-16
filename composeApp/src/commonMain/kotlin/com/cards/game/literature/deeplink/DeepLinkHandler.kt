@@ -24,7 +24,7 @@ object DeepLinkHandler {
     val pendingRoomCode: StateFlow<String?> = _pendingRoomCode.asStateFlow()
 
     /** A screen the app should jump straight to when launched from an external entry point. */
-    enum class LaunchDestination { DAILY_PUZZLE }
+    enum class LaunchDestination { DAILY_PUZZLE, DEMO_GAME }
 
     private val _pendingDestination = MutableStateFlow<LaunchDestination?>(null)
     val pendingDestination: StateFlow<LaunchDestination?> = _pendingDestination.asStateFlow()
@@ -121,6 +121,16 @@ object DeepLinkHandler {
         val input = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         return Regex("[?&]puzzle=(\\d{1,6})(?:[&#]|$)", RegexOption.IGNORE_CASE)
             .find(input)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }
+    }
+
+    /**
+     * Whether the URL asks for the try-it game (`https://literature-game.pages.dev/?demo`): the
+     * rules page's "Try it in your browser" button. The flag may carry a value (`?demo=1`) and sit
+     * among other parameters; a longer word that merely starts with it does not count.
+     */
+    fun isDemoLink(raw: String?): Boolean {
+        val input = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return false
+        return Regex("[?&]demo(?:=[^&#]*)?(?:[&#]|$)", RegexOption.IGNORE_CASE).containsMatchIn(input)
     }
 
     /**

@@ -105,6 +105,19 @@ sealed class AnalyticsEvent(
         params = mapOf("puzzle_number" to puzzleNumber),
     )
 
+    /** The web client was opened from the rules page's "Try it in your browser" button (`?demo`):
+     *  the top of the try-it funnel, which ends in [GetAppClicked]. */
+    data object DemoOpened : AnalyticsEvent(name = "demo_opened")
+
+    /** Player tapped a "Get the app" call to action. [surface] is where: "demo_strip" (the strip
+     *  over a try-it game) or "demo_result" (the result screen of one). The rules page logs the
+     *  same event with surface "rules_page" straight through gtag, so one event follows a web
+     *  visitor all the way to Play. */
+    class GetAppClicked(surface: String) : AnalyticsEvent(
+        name = "get_app_clicked",
+        params = mapOf("surface" to surface),
+    )
+
     /** Player opened the Daily Puzzle screen. */
     data object DailyPuzzleOpened : AnalyticsEvent(name = "daily_puzzle_opened")
 

@@ -205,6 +205,9 @@
     <string name="result_share">Share Result</string>
     <string name="result_card_tagline">Think. Ask. Claim. Win.</string>
     <string name="result_card_cta">Get it on Google Play</string>
+    <string name="demo_strip_body">You're playing against bots. Play with friends online in the Android app.</string>
+    <string name="demo_strip_action">Get app</string>
+    <string name="demo_result_get_app">Get the Android app</string>
     <string name="share_result_caption">I just played Literature ♠&#xFE0F;♥&#xFE0F;♦&#xFE0F;♣&#xFE0F; — beat my score! Get the app: %1$s</string>
 
     <!-- Daily Claim Puzzle -->

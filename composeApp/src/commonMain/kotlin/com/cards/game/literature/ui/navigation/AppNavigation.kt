@@ -33,6 +33,8 @@ import io.ktor.http.encodeURLPathPart
 import androidx.savedstate.read
 import com.cards.game.literature.bot.BotDifficulty
 import com.cards.game.literature.deeplink.DeepLinkHandler
+import com.cards.game.literature.deeplink.DemoMode
+import com.cards.game.literature.preferences.SessionStore
 import com.cards.game.literature.stats.PuzzleStore
 import com.cards.game.literature.stats.currentEpochDay
 import com.cards.game.literature.repository.OnlineGameRepository
@@ -95,9 +97,25 @@ fun AppNavigation() {
     val startDestination = remember { if (OnboardingPrefs.isCompleted()) Routes.HOME else Routes.ONBOARDING }
 
     // Jump straight to a screen the app was launched into (e.g. the daily-puzzle reminder tap).
+    val session = koinInject<SessionStore>()
     val pendingDestination by DeepLinkHandler.pendingDestination.collectAsState()
     LaunchedEffect(pendingDestination) {
         when (pendingDestination) {
+            DeepLinkHandler.LaunchDestination.DEMO_GAME -> {
+                // The try-it game behind the rules page's button (web only: main.kt is the one
+                // submitter). The visitor has just read the rules, so the carousel would only
+                // repeat them: mark it done and put Home behind the game, or Home from the
+                // result screen would have nowhere to pop to.
+                if (!OnboardingPrefs.isCompleted()) {
+                    OnboardingPrefs.markCompleted()
+                    navController.navigate(Routes.HOME) { popUpTo(Routes.ONBOARDING) { inclusive = true } }
+                }
+                val name = session.playerName.trim().ifBlank { DemoMode.DEFAULT_PLAYER_NAME }
+                navController.navigate(Routes.game(name, DemoMode.PLAYER_COUNT, DemoMode.DIFFICULTY)) {
+                    launchSingleTop = true
+                }
+                DeepLinkHandler.consumeDestination()
+            }
             DeepLinkHandler.LaunchDestination.DAILY_PUZZLE -> {
                 // Only if past onboarding — otherwise the puzzle would stack on the onboarding flow.
                 // Except on the web, where a puzzle link is how a newcomer arrives: they came to

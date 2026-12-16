@@ -35,6 +35,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -52,8 +53,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalUriHandler
 import com.cards.game.literature.analytics.Analytics
 import com.cards.game.literature.analytics.AnalyticsEvent
+import com.cards.game.literature.deeplink.DemoMode
+import literature.composeapp.generated.resources.demo_result_get_app
 import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -438,6 +442,8 @@ fun ResultScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var showLog by remember { mutableStateOf(false) }
+    // A try-it visitor (web, from the rules page) has just finished the sample game: ask for the install.
+    val demoActive by DemoMode.active.collectAsState()
 
     // Host pressed Rematch (or we're a guest and the host did) — the server
     // confirmed by resetting the room, so everyone returns to the waiting room.
@@ -454,7 +460,8 @@ fun ResultScreen(
             onToggleLog = { showLog = !showLog },
             onPlayAgain = onPlayAgain,
             onGoHome = onGoHome,
-            onRematch = viewModel::requestRematch
+            onRematch = viewModel::requestRematch,
+            showGetApp = demoActive && !uiState.isOnline
         )
         // Online: the result screen used to be the one online screen with no connection state
         // at all — a drop here was invisible until Rematch failed.
@@ -479,7 +486,8 @@ fun ResultScreenContent(
     onToggleLog: () -> Unit,
     onPlayAgain: () -> Unit,
     onGoHome: () -> Unit,
-    onRematch: () -> Unit = {}
+    onRematch: () -> Unit = {},
+    showGetApp: Boolean = false
 ) {
     // In a @Preview the LaunchedEffect entrance animations never fire, so start the reveal
     // flags already-visible under inspection — the preview then shows the full screen
@@ -772,11 +780,30 @@ fun ResultScreenContent(
                     modifier = Modifier.fillMaxWidth(0.8f).padding(vertical = 14.dp)
                 )
             } else {
+                if (showGetApp) {
+                    // The try-it visitor just finished the sample game: the install is the ask,
+                    // so it takes the primary slot and Play Again drops to tonal below it.
+                    val uriHandler = LocalUriHandler.current
+                    Button(
+                        onClick = {
+                            Analytics.log(AnalyticsEvent.GetAppClicked("demo_result"))
+                            runCatching { uriHandler.openUri(InviteLink.PLAY_STORE) }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth(0.7f)
+                            .height(50.dp),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text(stringResource(Res.string.demo_result_get_app), fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
                 Button(
                     onClick = {
                         Analytics.log(AnalyticsEvent.RematchRequested(mode = if (uiState.isOnline) "online" else "offline_bots"))
                         if (uiState.canRematch) onRematch() else onPlayAgain()
                     },
+                    colors = if (showGetApp) ButtonDefaults.filledTonalButtonColors() else ButtonDefaults.buttonColors(),
                     modifier = Modifier
                         .fillMaxWidth(0.7f)
                         .height(50.dp),

@@ -35,6 +35,8 @@ class AnalyticsEventTest {
         AnalyticsEvent.DailyPuzzleShared(solved = true, channel = "whatsapp"),
         AnalyticsEvent.PuzzleLinkOpened(puzzleNumber = 126),
         AnalyticsEvent.AppShared,
+        AnalyticsEvent.DemoOpened,
+        AnalyticsEvent.GetAppClicked(surface = "demo_result"),
     )
 
     @Test
@@ -61,6 +63,8 @@ class AnalyticsEventTest {
         assertEquals("daily_puzzle_shared", AnalyticsEvent.DailyPuzzleShared(true, "system").name)
         assertEquals("daily_puzzle_link_opened", AnalyticsEvent.PuzzleLinkOpened(1).name)
         assertEquals("app_shared", AnalyticsEvent.AppShared.name)
+        assertEquals("demo_opened", AnalyticsEvent.DemoOpened.name)
+        assertEquals("get_app_clicked", AnalyticsEvent.GetAppClicked("demo_strip").name)
     }
 
     @Test
@@ -107,6 +111,9 @@ class AnalyticsEventTest {
         assertEquals(mapOf("solved" to false, "channel" to "copy"), AnalyticsEvent.DailyPuzzleShared(false, "copy").params)
         assertEquals(mapOf("puzzle_number" to 126), AnalyticsEvent.PuzzleLinkOpened(126).params)
         assertTrue(AnalyticsEvent.AppShared.params.isEmpty())
+        assertTrue(AnalyticsEvent.DemoOpened.params.isEmpty())
+        // The rules page sends the same event with surface "rules_page" through gtag directly.
+        assertEquals(mapOf("surface" to "demo_strip"), AnalyticsEvent.GetAppClicked("demo_strip").params)
         // A draw used to be reported as won=false, indistinguishable from a loss.
         assertEquals("draw", AnalyticsEvent.GameFinished("online", false, "draw", 4, null).params["result"])
         assertEquals(mapOf("step" to "hand_tab"), AnalyticsEvent.TutorialSkipped("hand_tab").params)
